@@ -3,7 +3,7 @@
   
   function calculateLate(days) {
     let totalPenaltyMinutes = 0;
-    const breakdown = [];
+    let remainingWorkingDays = 0;
 
     const NINE_AM = 9 * 3600;
     const ELEVEN_FIFTY_NINE_PM = 11 * 3600 + 59 * 60 + 59; // 11:59:59 AM
@@ -12,6 +12,13 @@
     const SIX_PM = 18 * 3600; // 06:00 PM
     const DAY_SECONDS = 86400;
     const FLEX_TIME_MINUTES = 8 * 60; // 8 hours = 480 minutes
+
+    // Today in FlowHCM's ScheduleInDate format, e.g. "30-nov"
+    const now = new Date();
+    const TODAY_LABEL = (
+      String(now.getDate()).padStart(2, "0") + "-" +
+      now.toLocaleString("en-US", { month: "short" })
+    ).toLowerCase();
 
     days.forEach(d => {
       let dayPenaltyMinutes = 0;
@@ -31,6 +38,25 @@
       }
 
       const flagNameLower = flagName.toLowerCase();
+
+      // Upcoming working days (scheduled but not worked yet) — used for the
+      // "per day" average of how late you can still come this month.
+      // Today counts too when there's no check-in yet: FlowHCM marks it
+      // "Absent"/"Missing" until you punch in.
+      const isTodayNotPunched =
+        scheduleDate.toLowerCase() === TODAY_LABEL &&
+        !(actualIn > 0) &&
+        (flagNameLower.includes("absent") || flagNameLower.includes("missing"));
+      const isUpcoming =
+        flagNameLower.includes("upcoming") ||
+        flagNameLower.includes("sch days") ||
+        (flagNameLower.trim() === "" && !(actualIn > 0)) ||
+        isTodayNotPunched;
+      if (isUpcoming) {
+        remainingWorkingDays++;
+        console.log(`🗓️ [LateCalc] UPCOMING working day: ${scheduleDate} (${flagName || "no flag"})`);
+        return;
+      }
 
       // Half-day leave: HR confirmed late minutes are STILL counted for the worked half.
       // Early departure is skipped because the other half of the day is off.
@@ -93,15 +119,10 @@
       
       console.log(`✅ [LateCalc] day penalty minutes for ${scheduleDate}: ${dayPenaltyMinutes}`);
       totalPenaltyMinutes += dayPenaltyMinutes;
-      breakdown.push({
-        date: scheduleDate,
-        flag: flagName,
-        minutes: dayPenaltyMinutes,
-        remaining: FLEX_TIME_MINUTES - totalPenaltyMinutes
-      });
     });
 
     console.log(`✅ [LateCalc] Total penalty minutes: ${totalPenaltyMinutes}`);
+    console.log(`🗓️ [LateCalc] Remaining working days: ${remainingWorkingDays}`);
     
     const remainingMinutes = Math.max(FLEX_TIME_MINUTES - totalPenaltyMinutes, 0);
     const overMinutes = Math.max(totalPenaltyMinutes - FLEX_TIME_MINUTES, 0);
@@ -110,7 +131,10 @@
       penaltyMinutes: overMinutes,
       totalMinutes: totalPenaltyMinutes,
       remainingFlex: remainingMinutes,
-      days: breakdown
+      remainingWorkingDays,
+      perDayAllowance: remainingWorkingDays > 0
+        ? Math.floor(remainingMinutes / remainingWorkingDays)
+        : null
     };
   }
 

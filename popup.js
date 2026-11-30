@@ -27,40 +27,16 @@ chrome.storage.local.get(["lateCalcResult"], data => {
         document.getElementById("rem-hr").textContent =  
             formatHourMin(remainingFlex) + " hr";  
 
-        renderDays(data.lateCalcResult?.days);
-    });
-});  
-
-function renderDays(days) {
-    if (!Array.isArray(days) || !days.length) return;
-
-    const table = document.getElementById("days");
-    const tbody = table.querySelector("tbody");
-    tbody.innerHTML = "";
-
-    days.forEach(d => {
-        const tr = document.createElement("tr");
-
-        const dateTd = document.createElement("td");
-        dateTd.textContent = d.date;
-        if (/h\/d|half day/i.test(d.flag || "")) {
-            const tag = document.createElement("span");
-            tag.className = "tag";
-            tag.textContent = "H/D";
-            dateTd.appendChild(tag);
+        const perDay = data.lateCalcResult?.perDayAllowance;
+        const daysLeft = Number(data.lateCalcResult?.remainingWorkingDays || 0);
+        const perDayEl = document.getElementById("per-day");
+        const perDayNote = document.getElementById("per-day-note");
+        if (daysLeft > 0 && perDay != null) {
+            perDayEl.textContent = perDay + " min";
+            perDayNote.textContent = `over ${daysLeft} working day${daysLeft === 1 ? "" : "s"} left`;
+        } else {
+            perDayEl.textContent = "–";
+            perDayNote.textContent = "no working days left this month";
         }
-
-        const lateTd = document.createElement("td");
-        lateTd.textContent = d.minutes ? d.minutes + " min" : "–";
-        if (!d.minutes) lateTd.className = "muted";
-
-        const remTd = document.createElement("td");
-        remTd.textContent = d.remaining + " min";
-        remTd.className = d.remaining < 0 ? "warn" : "ok";
-
-        tr.append(dateTd, lateTd, remTd);
-        tbody.appendChild(tr);
     });
-
-    table.hidden = false;
-}
+});

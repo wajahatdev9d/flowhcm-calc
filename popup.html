@@ -26,31 +26,10 @@
     .ok {  
       color: #27ae60;  
     }  
-    table.days {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 8px;
-      font-size: 12px;
-    }
-    table.days th, table.days td {
-      padding: 3px 4px;
-      text-align: right;
-      border-bottom: 1px solid #eee;
-    }
-    table.days th:first-child, table.days td:first-child {
-      text-align: left;
-    }
-    table.days th {
-      color: #666;
-      font-weight: normal;
-    }
-    table.days td.muted {
-      color: #aaa;
-    }
-    .tag {
-      font-size: 10px;
+    .note {
+      font-size: 11px;
       color: #888;
-      margin-left: 3px;
+      text-align: right;
     }
     .credit {  
       margin-top: 18px;  
@@ -90,12 +69,11 @@
   
   <hr>
 
-  <table class="days" id="days" hidden>
-    <thead>
-      <tr><th>Date</th><th>Late</th><th>Remaining</th></tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+  <div class="row">
+    <span>Per day allowed</span>
+    <span class="value ok" id="per-day">–</span>
+  </div>
+  <div class="note" id="per-day-note"></div>
 
   <div class="credit">By <span role="img" aria-label="green apple">🍏</span></div>  
   
