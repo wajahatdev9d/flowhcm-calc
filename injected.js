@@ -3,6 +3,7 @@
   
   function calculateLate(days) {
     let totalPenaltyMinutes = 0;
+    const breakdown = [];
 
     const NINE_AM = 9 * 3600;
     const ELEVEN_FIFTY_NINE_PM = 11 * 3600 + 59 * 60 + 59; // 11:59:59 AM
@@ -54,10 +55,13 @@
       }
 
       // Half-day leave: figure out which half was actually off from the punches.
-      // If they checked in at/after ~11:45 AM, the first (morning) half was off,
-      // so the late-arrival penalty must NOT be counted for that day.
+      // The first (morning) half was off if they checked in at/after 11:00 AM,
+      // or if they stayed until 4 PM or later (i.e. they worked the second half).
+      // In that case the late-arrival penalty must NOT be counted for that day.
+      const ELEVEN_AM = 11 * 3600;
+      const workedSecondHalf = actualOut > 0 && actualOut < DAY_SECONDS && actualOut >= FOUR_PM;
       const firstHalfOff =
-        isHalfDay && actualIn > 0 && actualIn >= TWELVE_PM - 15 * 60;
+        isHalfDay && actualIn > 0 && (actualIn >= ELEVEN_AM || workedSecondHalf);
 
       /** ---------------- LATE ARRIVAL POLICY ---------------- */
       // Policy: If arrives between 09:01:00 AM to 11:59:59 AM
@@ -89,6 +93,12 @@
       
       console.log(`✅ [LateCalc] day penalty minutes for ${scheduleDate}: ${dayPenaltyMinutes}`);
       totalPenaltyMinutes += dayPenaltyMinutes;
+      breakdown.push({
+        date: scheduleDate,
+        flag: flagName,
+        minutes: dayPenaltyMinutes,
+        remaining: FLEX_TIME_MINUTES - totalPenaltyMinutes
+      });
     });
 
     console.log(`✅ [LateCalc] Total penalty minutes: ${totalPenaltyMinutes}`);
@@ -99,7 +109,8 @@
     return {
       penaltyMinutes: overMinutes,
       totalMinutes: totalPenaltyMinutes,
-      remainingFlex: remainingMinutes
+      remainingFlex: remainingMinutes,
+      days: breakdown
     };
   }
 

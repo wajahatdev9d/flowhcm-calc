@@ -26,5 +26,41 @@ chrome.storage.local.get(["lateCalcResult"], data => {
             remainingFlex.toFixed(2) + " min";  
         document.getElementById("rem-hr").textContent =  
             formatHourMin(remainingFlex) + " hr";  
+
+        renderDays(data.lateCalcResult?.days);
     });
 });  
+
+function renderDays(days) {
+    if (!Array.isArray(days) || !days.length) return;
+
+    const table = document.getElementById("days");
+    const tbody = table.querySelector("tbody");
+    tbody.innerHTML = "";
+
+    days.forEach(d => {
+        const tr = document.createElement("tr");
+
+        const dateTd = document.createElement("td");
+        dateTd.textContent = d.date;
+        if (/h\/d|half day/i.test(d.flag || "")) {
+            const tag = document.createElement("span");
+            tag.className = "tag";
+            tag.textContent = "H/D";
+            dateTd.appendChild(tag);
+        }
+
+        const lateTd = document.createElement("td");
+        lateTd.textContent = d.minutes ? d.minutes + " min" : "–";
+        if (!d.minutes) lateTd.className = "muted";
+
+        const remTd = document.createElement("td");
+        remTd.textContent = d.remaining + " min";
+        remTd.className = d.remaining < 0 ? "warn" : "ok";
+
+        tr.append(dateTd, lateTd, remTd);
+        tbody.appendChild(tr);
+    });
+
+    table.hidden = false;
+}
