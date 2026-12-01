@@ -12,7 +12,8 @@ chrome.storage.local.get(["lateCalcResult"], data => {
         const totalMinutes = Number(data.lateCalcResult?.totalMinutes || 0);
         const remainingFlex = Number(data.lateCalcResult?.remainingFlex || 0);
         
-        if (!totalMinutes) {  
+        // 0 late minutes is valid (e.g. start of a new month); only bail if nothing was saved.
+        if (!data.lateCalcResult) {
             document.getElementById("status").textContent = "No data yet";  
             return;  
         }  
